@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI ERP Agent — Business Central</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0d0f14;
+  --bg2: #13161e;
+  --bg3: #1a1e28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --accent: #6366f1;
+  --accent2: #8b5cf6;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.shell { display: flex; min-height: 100vh; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 10;
+}
+.logo {
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.logo-mark {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; margin-bottom: 10px;
+  box-shadow: 0 0 20px rgba(99,102,241,0.3);
+}
+.logo h1 { font-family: var(--font-head); font-size: 14px; font-weight: 600; color: var(--text); }
+.logo span { font-size: 11px; color: var(--muted); }
+
+nav { flex: 1; padding: 0 12px; }
+.nav-section { font-size: 10px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; padding: 0 8px; margin-bottom: 6px; margin-top: 16px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  transition: all 0.15s;
+  margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: rgba(99,102,241,0.12); color: var(--accent); border-color: rgba(99,102,241,0.2); }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-footer {
+  padding: 16px 20px 0;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+.status-dot {
+  display: inline-block; width: 7px; height: 7px;
+  border-radius: 50%; margin-right: 6px;
+  animation: pulse 2s infinite;
+}
+.status-dot.ok { background: var(--green); }
+.status-dot.warn { background: var(--amber); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.status-line { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+
+/* ── Main ── */
+.main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; }
+
+/* ── Header ── */
+.topbar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 5;
+}
+.page-title { font-family: var(--font-head); font-size: 18px; font-weight: 600; }
+.page-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500;
+  padding: 4px 10px; border-radius: 20px;
+}
+.badge.demo { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+.badge.live { background: rgba(16,185,129,0.12); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+
+/* ── Content ── */
+.content { padding: 32px; flex: 1; }
+
+/* ── Cards ── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+  transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--border2); }
+.card-title { font-family: var(--font-head); font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.card-sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 4px; margin-bottom: 28px; background: var(--bg3); padding: 4px; border-radius: 10px; width: fit-content; }
+.tab {
+  padding: 8px 20px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  transition: all 0.15s; border: 1px solid transparent;
+}
+.tab.active { background: var(--bg2); color: var(--text); border-color: var(--border2); }
+
+/* ── Form elements ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1/-1; }
+label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+input, textarea, select {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  transition: border-color 0.15s;
+  outline: none;
+  width: 100%;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+textarea { resize: vertical; min-height: 120px; font-family: var(--font-mono); font-size: 12px; }
+
+/* ── Upload zone ── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg3);
+  position: relative;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(99,102,241,0.05); }
+.upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-icon { font-size: 32px; margin-bottom: 10px; }
+.upload-text { font-size: 13px; color: var(--muted); }
+.upload-text strong { color: var(--accent); }
+.upload-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.file-selected { font-size: 12px; color: var(--green); margin-top: 8px; font-family: var(--font-mono); }
+
+/* ── Divider ── */
+.or-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--muted); font-size: 12px; }
+.or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── Toggle ── */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border); margin-top: 16px; }
+.toggle-label { font-size: 13px; }
+.toggle-label small { display: block; font-size: 11px; color: var(--muted); }
+.toggle {
+  width: 40px; height: 22px; background: var(--bg3); border-radius: 11px;
+  position: relative; cursor: pointer; transition: background 0.2s;
+  border: 1px solid var(--border);
+}
+.toggle.on { background: var(--accent); border-color: var(--accent); }
+.toggle::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; background: white; border-radius: 50%;
+  transition: transform 0.2s;
+}
+.toggle.on::after { transform: translateX(18px); }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.15s; border: none; outline: none;
+  font-family: var(--font-body);
+}
+.btn-primary {
+  background: var(--accent); color: white;
+  box-shadow: 0 0 20px rgba(99,102,241,0.3);
+}
+.btn-primary:hover { background: #4f52d9; box-shadow: 0 0 28px rgba(99,102,241,0.45); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+.btn-row { display: flex; gap: 10px; margin-top: 20px; }
+
+/* ── Results ── */
+.result-panel {
+  margin-top: 24px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.result-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg2);
+}
+.result-header h3 { font-family: var(--font-head); font-size: 13px; font-weight: 600; }
+.result-body { padding: 20px; }
+
+/* ── Data grid ── */
+.data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.data-field { background: var(--bg2); border-radius: 8px; padding: 12px; border: 1px solid var(--border); }
+.data-field .key { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
+.data-field .val { font-size: 13px; font-weight: 500; word-break: break-word; }
+.data-field .val.mono { font-family: var(--font-mono); font-size: 12px; }
+.data-field .val.green { color: var(--green); }
+.data-field .val.amber { color: var(--amber); }
+.data-field .val.red { color: var(--red); }
+
+/* ── Line items table ── */
+.table-wrap { overflow-x: auto; margin-top: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { text-align: left; padding: 8px 12px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--border); }
+td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.mono-cell { font-family: var(--font-mono); font-size: 11px; }
+
+/* ── Alerts ── */
+.alert { display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; margin-bottom: 10px; font-size: 13px; }
+.alert.success { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); color: #6ee7b7; }
+.alert.warning { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: #fcd34d; }
+.alert.error { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+.alert.info { background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2); color: #a5b4fc; }
+
+/* ── Spinner ── */
+.spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Stats ── */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.stat-card .s-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.stat-card .s-val { font-family: var(--font-head); font-size: 28px; font-weight: 700; }
+.stat-card .s-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.stat-card .s-val.indigo { color: var(--accent); }
+.stat-card .s-val.green { color: var(--green); }
+.stat-card .s-val.amber { color: var(--amber); }
+
+/* ── History ── */
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px; background: var(--bg3);
+  border: 1px solid var(--border); border-radius: 10px;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.history-item:hover { border-color: var(--border2); }
+.h-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.h-icon.inv { background: rgba(99,102,241,0.12); }
+.h-icon.so { background: rgba(16,185,129,0.12); }
+.h-info { flex: 1; }
+.h-name { font-size: 13px; font-weight: 500; }
+.h-meta { font-size: 11px; color: var(--muted); }
+.h-status { font-size: 11px; }
+.h-status.ok { color: var(--green); }
+.h-status.warn { color: var(--amber); }
+
+/* ── JSON viewer ── */
+.json-block {
+  background: #0a0c12; border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px;
+  font-family: var(--font-mono); font-size: 11px;
+  overflow-x: auto; max-height: 320px; overflow-y: auto;
+  white-space: pre; line-height: 1.6;
+  color: #a5b4fc;
+}
+
+/* ── Section header ── */
+.section-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--muted); margin-bottom: 12px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── Pages ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── Loading overlay ── */
+.loading-bar {
+  height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2));
+  position: fixed; top: 0; left: 0; width: 0;
+  transition: width 0.4s ease; z-index: 100;
+}
+
+/* ── Responsive adjustments ── */
+.sample-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pill {
+  padding: 5px 12px; border-radius: 20px; font-size: 11px; cursor: pointer;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--muted); transition: all 0.15s;
+}
+.pill:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div id="loadingBar" class="loading-bar"></div>
+
+<div class="shell">
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">⚡</div>
+    <h1>AI ERP Agent</h1>
+    <span>Business Central</span>
+  </div>
+  <nav>
+    <div class="nav-section">Workspace</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="icon">◉</span> Dashboard
+    </div>
+    <div class="nav-section">Agents</div>
+    <div class="nav-item" onclick="showPage('invoice')">
+      <span class="icon">🧾</span> Invoice Agent
+    </div>
+    <div class="nav-item" onclick="showPage('salesorder')">
+      <span class="icon">📦</span> Sales Order Agent
+    </div>
+    <div class="nav-section">System</div>
+    <div class="nav-item" onclick="showPage('history')">
+      <span class="icon">📋</span> History
+    </div>
+    <div class="nav-item" onclick="showPage('settings')">
+      <span class="icon">⚙️</span> Settings
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="status-line"><span class="status-dot ok" id="apiDot"></span> Claude API</div>
+    <div class="status-line"><span class="status-dot warn" id="bcDot"></span> Business Central</div>
+  </div>
+</aside>
+
+<!-- ── Main ── -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Dashboard</div>
+      <div class="page-sub" id="pageSub">Overview of your AI ERP automation</div>
+    </div>
+    <span class="badge demo" id="modeBadge">⬤ Demo Mode</span>
+  </div>
+
+  <div class="content">
+
+    <!-- ── Dashboard ── -->
+    <div id="page-dashboard" class="page active">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="s-label">Invoices Processed</div>
+          <div class="s-val indigo" id="stat-inv">0</div>
+          <div class="s-sub">this session</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-label">Sales Orders</div>
+          <div class="s-val green" id="stat-so">0</div>
+          <div class="s-sub">this session</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-label">Anomalies Detected</div>
+          <div class="s-val amber" id="stat-anom">0</div>
+          <div class="s-sub">flagged for review</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-label">BC Records Created</div>
+          <div class="s-val" id="stat-bc">0</div>
+          <div class="s-sub">live or demo</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">How it works</div>
+        <div class="card-sub">Three steps from document to ERP record</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+          <div style="text-align:center;padding:20px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+            <div style="font-size:28px;margin-bottom:10px">📄</div>
+            <div style="font-family:var(--font-head);font-size:13px;font-weight:600;margin-bottom:6px">1. Upload Document</div>
+            <div style="font-size:12px;color:var(--muted)">PDF, image, or paste raw text from email / WhatsApp</div>
+          </div>
+          <div style="text-align:center;padding:20px;background:rgba(99,102,241,0.05);border-radius:10px;border:1px solid rgba(99,102,241,0.15)">
+            <div style="font-size:28px;margin-bottom:10px">🧠</div>
+            <div style="font-family:var(--font-head);font-size:13px;font-weight:600;margin-bottom:6px">2. Claude Extracts</div>
+            <div style="font-size:12px;color:var(--muted)">LLM reads the document, extracts all structured fields, validates & flags anomalies</div>
+          </div>
+          <div style="text-align:center;padding:20px;background:rgba(16,185,129,0.04);border-radius:10px;border:1px solid rgba(16,185,129,0.12)">
+            <div style="font-size:28px;margin-bottom:10px">✅</div>
+            <div style="font-family:var(--font-head);font-size:13px;font-weight:600;margin-bottom:6px">3. Post to BC</div>
+            <div style="font-size:12px;color:var(--muted)">Validated record is created in Microsoft Business Central via OData API</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent Activity</div>
+        <div class="card-sub">Last processed documents</div>
+        <div id="dashboardHistory" class="history-list">
+          <div style="text-align:center;padding:32px;color:var(--muted);font-size:13px">
+            No activity yet. Process an invoice or sales order to get started.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Invoice Agent ── -->
+    <div id="page-invoice" class="page">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'inv-upload','inv-paste')">📎 Upload File</div>
+        <div class="tab" onclick="switchTab(this,'inv-paste','inv-upload')">✏️ Paste Text</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Invoice Agent</div>
+        <div class="card-sub">Upload a PDF/image invoice or paste raw invoice text. Claude will extract all fields and optionally post to Business Central.</div>
+
+        <div id="inv-upload">
+          <div class="upload-zone" id="invDropZone">
+            <input type="file" id="invFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" onchange="handleFileSelect(this,'invFileName')"/>
+            <div class="upload-icon">📄</div>
+            <div class="upload-text"><strong>Click to upload</strong> or drag and drop</div>
+            <div class="upload-hint">PDF, PNG, JPG, WEBP, TXT — max 10MB</div>
+            <div class="file-selected" id="invFileName"></div>
+          </div>
+        </div>
+
+        <div id="inv-paste" style="display:none">
+          <div class="form-group">
+            <label>Invoice Text (paste from email, copy-paste from PDF)</label>
+            <textarea id="invText" placeholder="Paste invoice text here...&#10;&#10;Example:&#10;INVOICE #INV-2024-001&#10;From: Tata Consultancy Services Ltd&#10;GSTIN: 27AAACT2727Q1ZW&#10;Date: 15-Jan-2024&#10;Due: 15-Feb-2024&#10;&#10;Services: Cloud Infrastructure Setup — 1 unit @ ₹1,50,000&#10;GST 18%: ₹27,000&#10;Total: ₹1,77,000"></textarea>
+          </div>
+          <div class="section-label" style="margin-top:12px">Quick samples</div>
+          <div class="sample-pills">
+            <span class="pill" onclick="loadSample('invoice','tcs')">TCS Invoice</span>
+            <span class="pill" onclick="loadSample('invoice','infosys')">Infosys Invoice</span>
+            <span class="pill" onclick="loadSample('invoice','vendor')">Vendor Bill</span>
+            <span class="pill" onclick="loadSample('invoice','anomaly')">⚠️ Anomaly Sample</span>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-label">
+            Post to Business Central
+            <small>Creates the purchase invoice record in BC after extraction</small>
+          </div>
+          <div class="toggle" id="invBcToggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="invBtn" onclick="processInvoice()">
+            <span id="invBtnSpinner" style="display:none" class="spinner"></span>
+            <span id="invBtnText">⚡ Extract Invoice</span>
+          </button>
+          <button class="btn btn-ghost" onclick="clearInvoice()">Clear</button>
+        </div>
+      </div>
+
+      <div id="invResult"></div>
+    </div>
+
+    <!-- ── Sales Order Agent ── -->
+    <div id="page-salesorder" class="page">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'so-upload','so-paste')">📎 Upload File</div>
+        <div class="tab" onclick="switchTab(this,'so-paste','so-upload')">✏️ Paste Text</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Sales Order Agent</div>
+        <div class="card-sub">Paste an email, WhatsApp message, or upload a purchase order document. Claude captures the order and posts it to Business Central.</div>
+
+        <div id="so-upload">
+          <div class="upload-zone" id="soDropZone">
+            <input type="file" id="soFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" onchange="handleFileSelect(this,'soFileName')"/>
+            <div class="upload-icon">📦</div>
+            <div class="upload-text"><strong>Click to upload</strong> or drag and drop</div>
+            <div class="upload-hint">PDF, PNG, JPG, WEBP, TXT — max 10MB</div>
+            <div class="file-selected" id="soFileName"></div>
+          </div>
+        </div>
+
+        <div id="so-paste" style="display:none">
+          <div class="form-group">
+            <label>Order Text (email body, WhatsApp message, etc.)</label>
+            <textarea id="soText" placeholder="Paste order message here...&#10;&#10;Example:&#10;Hi, this is Rajesh from ABC Enterprises.&#10;Please send us:&#10;- 50 units HP Laptop 15s @ ₹55,000 each&#10;- 10 units Dell Monitor 24&quot; @ ₹18,000 each&#10;Deliver to: Plot 42, MIDC Pune — 411019&#10;Required by: 25-Jan-2024&#10;URGENT"></textarea>
+          </div>
+          <div class="section-label" style="margin-top:12px">Quick samples</div>
+          <div class="sample-pills">
+            <span class="pill" onclick="loadSample('order','email')">Email Order</span>
+            <span class="pill" onclick="loadSample('order','whatsapp')">WhatsApp Order</span>
+            <span class="pill" onclick="loadSample('order','urgent')">🔴 Urgent Order</span>
+            <span class="pill" onclick="loadSample('order','multiline')">Multi-item Order</span>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-label">
+            Post to Business Central
+            <small>Creates the sales order record in BC after extraction</small>
+          </div>
+          <div class="toggle" id="soBcToggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="soBtn" onclick="processSalesOrder()">
+            <span id="soBtnSpinner" style="display:none" class="spinner"></span>
+            <span id="soBtnText">⚡ Extract Sales Order</span>
+          </button>
+          <button class="btn btn-ghost" onclick="clearSalesOrder()">Clear</button>
+        </div>
+      </div>
+
+      <div id="soResult"></div>
+    </div>
+
+    <!-- ── History ── -->
+    <div id="page-history" class="page">
+      <div class="card">
+        <div class="card-title">Processing History</div>
+        <div class="card-sub">All documents processed this session</div>
+        <div id="historyList" class="history-list">
+          <div style="text-align:center;padding:32px;color:var(--muted);font-size:13px">No history yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Settings ── -->
+    <div id="page-settings" class="page">
+      <div class="card">
+        <div class="card-title">Configuration</div>
+        <div class="card-sub">API keys and connection settings. Set these in your <code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-family:var(--font-mono)">.env</code> file.</div>
+        <div class="form-grid" style="margin-top:16px">
+          <div class="form-group full">
+            <label>Anthropic API Key</label>
+            <input type="password" id="cfgAnthropicKey" placeholder="sk-ant-...  (set in .env)"/>
+          </div>
+          <div class="form-group">
+            <label>BC Tenant ID</label>
+            <input type="text" id="cfgTenant" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/>
+          </div>
+          <div class="form-group">
+            <label>BC Client ID</label>
+            <input type="text" id="cfgClient" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/>
+          </div>
+          <div class="form-group">
+            <label>BC Client Secret</label>
+            <input type="password" id="cfgSecret" placeholder="your client secret"/>
+          </div>
+          <div class="form-group">
+            <label>BC Environment</label>
+            <select id="cfgEnv"><option>sandbox</option><option>production</option></select>
+          </div>
+          <div class="form-group full">
+            <label>BC Company ID</label>
+            <input type="text" id="cfgCompany" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <div class="alert info">ℹ️ These fields are for reference. To set credentials, edit your <strong>.env</strong> file and restart the server.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Health Check</div>
+        <div class="card-sub">Live status from the API server</div>
+        <div id="healthResult" style="color:var(--muted);font-size:13px">Click below to check...</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="checkHealth()">🔄 Check Status</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+</div>
+
+<script>
+const API = '';  // same origin
+const history_log = [];
+let stats = { inv: 0, so: 0, anom: 0, bc: 0 };
+
+// ── Navigation ──────────────────────────────────────────────────────────────
+const pageTitles = {
+  dashboard: ['Dashboard', 'Overview of your AI ERP automation'],
+  invoice: ['Invoice Agent', 'AI-powered purchase invoice extraction'],
+  salesorder: ['Sales Order Agent', 'AI-powered inbound order capture'],
+  history: ['History', 'All documents processed this session'],
+  settings: ['Settings', 'API keys and connection configuration'],
+};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  const [title, sub] = pageTitles[id];
+  document.getElementById('pageTitle').textContent = title;
+  document.getElementById('pageSub').textContent = sub;
+}
+
+function switchTab(el, showId, hideId) {
+  el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(showId).style.display = '';
+  document.getElementById(hideId).style.display = 'none';
+}
+
+// ── File handling ────────────────────────────────────────────────────────────
+function handleFileSelect(input, labelId) {
+  const f = input.files[0];
+  document.getElementById(labelId).textContent = f ? '✓ ' + f.name : '';
+}
+
+['invDropZone','soDropZone'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag'); });
+  el.addEventListener('dragleave', () => el.classList.remove('drag'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('drag');
+    const prefix = id.startsWith('inv') ? 'inv' : 'so';
+    const fileInput = document.getElementById(prefix + 'File');
+    fileInput.files = e.dataTransfer.files;
+    handleFileSelect(fileInput, prefix + 'FileName');
+  });
+});
+
+// ── Sample data ──────────────────────────────────────────────────────────────
+const SAMPLES = {
+  invoice: {
+    tcs: `INVOICE
+Invoice No: TCS/2024/MH/00892
+Date: 10-Jan-2024    Due Date: 10-Feb-2024
+Billed By: Tata Consultancy Services Limited
+GSTIN: 27AAACT2727Q1ZW
+Address: TCS House, Raveline Street, Fort, Mumbai - 400001
+
+Billed To: ABC Manufacturing Pvt Ltd
+GSTIN: 27AABCA1234B1ZX
+
+Description                          Qty   Rate (INR)    Amount (INR)
+SAP Business Central Implementation  1     4,50,000      4,50,000
+Azure Cloud Hosting (Annual)         1     1,20,000      1,20,000
+Support & Maintenance (3 months)     3       25,000        75,000
+
+Subtotal:                                               6,45,000
+CGST @ 9%:                                               58,050
+SGST @ 9%:                                               58,050
+Total Amount:                                          7,61,100
+
+Payment Terms: Net 30 days
+Bank: HDFC Bank | A/C: 50200012345678 | IFSC: HDFC0000060`,
+
+    infosys: `TAX INVOICE
+Infosys BPM Limited
+GSTIN: 29AABCI0232K1ZN
+Inv No: IBPM/PUN/24/3041  Date: 20-Jan-2024
+
+To: XYZ Technologies Pvt Ltd, Pune
+
+1. Data Analytics Consulting - 40 hours @ ₹8,500/hr = ₹3,40,000
+2. Power BI Dashboard Development - Lump sum = ₹75,000
+3. Training Sessions (2 days) - ₹30,000
+
+Subtotal: ₹4,45,000
+GST 18%: ₹80,100
+Grand Total: ₹5,25,100`,
+
+    vendor: `BILL / INVOICE
+Vendor: Mahindra Logistics Ltd
+PAN: AABCM3025F
+Bill No: ML/PUN/2024/0567
+Bill Date: 05-Jan-2024  Due: 20-Jan-2024
+
+Item: Transportation & Freight Services
+Trips: 12 @ Rs 4,500 per trip = Rs 54,000
+Fuel Surcharge (8%): Rs 4,320
+GST 5%: Rs 2,916
+Total Payable: Rs 61,236`,
+
+    anomaly: `INVOICE
+Invoice #: INV-2024-DUP
+Date: 15-Jan-2024
+Vendor: Shady Supplies Co.
+
+Product A: 10 units × ₹1,000 = ₹9,500   [MISMATCH: should be ₹10,000]
+Product B: 5 units × ₹500 = ₹2,500
+
+Subtotal: ₹12,000
+Total: ₹15,000   [MISMATCH: doesn't match subtotal]
+
+Note: Second copy of invoice already submitted as INV-2024-DUP`
+  },
+  order: {
+    email: `From: procurement@abcenterprises.com
+Subject: Purchase Order - Office Equipment
+
+Hi Team,
+
+Please process the following order for our Pune office:
+
+1. HP LaserJet Pro M404dn Printer - 3 units @ ₹28,000 each
+2. Logitech MX Keys Keyboard - 15 units @ ₹8,500 each
+3. Dell P2422H 24" Monitor - 10 units @ ₹22,000 each
+4. APC UPS 1KVA - 5 units @ ₹7,500 each
+
+Delivery Address: ABC Enterprises, Plot 14, Hadapsar Industrial Estate, Pune - 411013
+Delivery Expected By: 30-Jan-2024
+Contact: Priya Sharma - 9876543210
+Company GST: 27AABCA1234B1ZX`,
+
+    whatsapp: `Hi, Rahul here from Sharma Traders Nashik 🙏
+Need urgently:
+- 100 bags cement OPC 53 grade - approx ₹380/bag
+- 50 rods TMT 10mm Fe500 - ₹65/kg (each rod ~7kg)
+- 20 bags wall putty - ₹450/bag
+Deliver to our site: Near Ashoka Hotel, Mumbai Naka, Nashik 422001
+Need by tomorrow morning if possible!!
+My no: 9823456780`,
+
+    urgent: `URGENT ORDER - SAME DAY PROCESSING REQUIRED
+
+Customer: Reliance Industries Ltd
+Contact: ops.mumbai@ril.com | 022-44477000
+Order Date: Today
+
+CRITICAL - Production Line Stoppage:
+- Industrial Bearing SKF 6205 - 50 pieces IMMEDIATELY
+- O-Ring Set (assorted) - 10 sets
+- Hydraulic Fluid ISO 46 - 20 litres
+
+Ship to: RIL Refinery, Jamnagar, Gujarat - 361142
+Authorised by: Plant Manager - Anil Desai
+Cost Centre: MFG-JMNG-2024`,
+
+    multiline: `Dear Sales Team,
+This is to confirm our quarterly stationery order:
+
+Sr  Item                        Qty    Unit
+1   A4 Paper Ream (500 sheets)  200    Ream
+2   Blue Ballpoint Pens         500    Pcs
+3   Permanent Marker Black      100    Pcs
+4   File Folders A4             300    Pcs
+5   Stapler Heavy Duty          10     Pcs
+6   Staple Pins (5000/box)      20     Box
+7   Whiteboard Marker Set       25     Set
+8   Spiral Notebook A5          150    Pcs
+
+Please quote per unit prices and confirm availability.
+Billing: Finance Dept, National Bank of India, BKC Mumbai 400051
+GST: 27AACCA0472B1ZQ
+Contact: accounts@nbi.co.in`
+  }
+};
+
+function loadSample(type, key) {
+  if (type === 'invoice') {
+    document.getElementById('invText').value = SAMPLES.invoice[key];
+    // Make sure paste tab is visible
+    const tabs = document.querySelectorAll('#page-invoice .tab');
+    tabs[1].click();
+  } else {
+    document.getElementById('soText').value = SAMPLES.order[key];
+    const tabs = document.querySelectorAll('#page-salesorder .tab');
+    tabs[1].click();
+  }
+}
+
+// ── Loading bar ──────────────────────────────────────────────────────────────
+function startLoad() {
+  const bar = document.getElementById('loadingBar');
+  bar.style.width = '60%';
+}
+function endLoad() {
+  const bar = document.getElementById('loadingBar');
+  bar.style.width = '100%';
+  setTimeout(() => { bar.style.width = '0'; bar.style.transition = 'none'; setTimeout(()=>bar.style.transition='width 0.4s ease',50); }, 400);
+}
+
+// ── Process Invoice ──────────────────────────────────────────────────────────
+async function processInvoice() {
+  const fileInput = document.getElementById('invFile');
+  const textInput = document.getElementById('invText');
+  const postToBc = document.getElementById('invBcToggle').classList.contains('on');
+
+  if (!fileInput.files[0] && !textInput.value.trim()) {
+    alert('Please upload a file or paste invoice text.');
+    return;
+  }
+
+  setLoading('inv', true);
+  startLoad();
+  const fd = new FormData();
+  if (fileInput.files[0]) fd.append('file', fileInput.files[0]);
+  else fd.append('raw_text', textInput.value);
+  fd.append('post_to_bc', postToBc);
+
+  try {
+    const res = await fetch(`${API}/api/v1/invoices/process`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+    renderInvoiceResult(data);
+    addHistory('invoice', data);
+    updateStats('inv', data);
+  } catch (e) {
+    document.getElementById('invResult').innerHTML = `<div class="alert error">❌ Error: ${e.message}</div>`;
+  } finally {
+    setLoading('inv', false);
+    endLoad();
+  }
+}
+
+function renderInvoiceResult(data) {
+  const inv = data.extracted;
+  const issues = data.validation_issues || [];
+  const anom = data.anomaly_check || {};
+  const bc = data.bc_result;
+
+  let html = `<div class="result-panel">
+    <div class="result-header">
+      <h3>🧾 Extracted Invoice</h3>
+      ${anom.risk_level === 'high' ? '<span class="badge" style="background:rgba(239,68,68,0.1);color:#f87171;border-color:rgba(239,68,68,0.2)">⚠️ High Risk</span>' :
+        anom.risk_level === 'medium' ? '<span class="badge" style="background:rgba(245,158,11,0.1);color:#fbbf24;border-color:rgba(245,158,11,0.2)">⚠️ Medium Risk</span>' :
+        '<span class="badge" style="background:rgba(16,185,129,0.1);color:#6ee7b7;border-color:rgba(16,185,129,0.2)">✓ Validated</span>'}
+    </div>
+    <div class="result-body">`;
+
+  // Core fields
+  html += `<div class="data-grid">
+    <div class="data-field"><div class="key">Vendor</div><div class="val">${inv.vendor_name || '—'}</div></div>
+    <div class="data-field"><div class="key">Invoice #</div><div class="val mono">${inv.invoice_number || '—'}</div></div>
+    <div class="data-field"><div class="key">Date</div><div class="val">${inv.invoice_date || '—'}</div></div>
+    <div class="data-field"><div class="key">Due Date</div><div class="val">${inv.due_date || '—'}</div></div>
+    <div class="data-field"><div class="key">GSTIN</div><div class="val mono">${inv.vendor_tax_id || '—'}</div></div>
+    <div class="data-field"><div class="key">Currency</div><div class="val">${inv.currency}</div></div>
+    <div class="data-field"><div class="key">Subtotal</div><div class="val">${inv.subtotal ? fmtCur(inv.subtotal, inv.currency) : '—'}</div></div>
+    <div class="data-field"><div class="key">Tax</div><div class="val">${inv.tax_amount ? fmtCur(inv.tax_amount, inv.currency) : '—'}</div></div>
+    <div class="data-field"><div class="key">Total Amount</div><div class="val green" style="font-size:16px;font-weight:700">${fmtCur(inv.total_amount, inv.currency)}</div></div>
+  </div>`;
+
+  // Line items
+  if (inv.line_items && inv.line_items.length > 0) {
+    html += `<div class="section-label">Line Items</div>
+    <div class="table-wrap"><table>
+      <tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th><th>UoM</th></tr>
+      ${inv.line_items.map(li => `<tr>
+        <td>${li.description}</td>
+        <td class="mono-cell">${li.quantity}</td>
+        <td class="mono-cell">${fmtCur(li.unit_price, inv.currency)}</td>
+        <td class="mono-cell">${fmtCur(li.amount, inv.currency)}</td>
+        <td class="mono-cell">${li.unit_of_measure}</td>
+      </tr>`).join('')}
+    </table></div>`;
+  }
+
+  // Validation
+  if (issues.length > 0) {
+    html += `<div class="section-label" style="margin-top:16px">Validation Issues</div>`;
+    issues.forEach(i => html += `<div class="alert warning">⚠️ ${i}</div>`);
+  }
+  if (anom.anomalies && anom.anomalies.length > 0) {
+    html += `<div class="section-label">Anomalies Detected</div>`;
+    anom.anomalies.forEach(a => html += `<div class="alert error">🚨 ${a}</div>`);
+  }
+  if (issues.length === 0 && (!anom.anomalies || anom.anomalies.length === 0)) {
+    html += `<div class="alert success">✅ All validations passed. No anomalies detected.</div>`;
+  }
+
+  // BC Result
+  if (bc) {
+    html += `<div class="section-label" style="margin-top:16px">Business Central</div>
+    <div class="alert ${bc.success ? 'success' : 'error'}">${bc.message}</div>
+    ${bc.bc_record_number ? `<div class="data-grid" style="margin-top:10px">
+      <div class="data-field"><div class="key">BC Record #</div><div class="val mono green">${bc.bc_record_number}</div></div>
+      <div class="data-field"><div class="key">Mode</div><div class="val">${bc.mode.toUpperCase()}</div></div>
+    </div>` : ''}`;
+  }
+
+  html += `<div class="section-label" style="margin-top:16px">Raw JSON Response</div>
+  <div class="json-block">${JSON.stringify(data, null, 2)}</div>`;
+
+  html += `</div></div>`;
+  document.getElementById('invResult').innerHTML = html;
+}
+
+// ── Process Sales Order ──────────────────────────────────────────────────────
+async function processSalesOrder() {
+  const fileInput = document.getElementById('soFile');
+  const textInput = document.getElementById('soText');
+  const postToBc = document.getElementById('soBcToggle').classList.contains('on');
+
+  if (!fileInput.files[0] && !textInput.value.trim()) {
+    alert('Please upload a file or paste order text.');
+    return;
+  }
+
+  setLoading('so', true);
+  startLoad();
+  const fd = new FormData();
+  if (fileInput.files[0]) fd.append('file', fileInput.files[0]);
+  else fd.append('raw_text', textInput.value);
+  fd.append('post_to_bc', postToBc);
+
+  try {
+    const res = await fetch(`${API}/api/v1/sales-orders/process`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+    renderSalesOrderResult(data);
+    addHistory('salesorder', data);
+    updateStats('so', data);
+  } catch (e) {
+    document.getElementById('soResult').innerHTML = `<div class="alert error">❌ Error: ${e.message}</div>`;
+  } finally {
+    setLoading('so', false);
+    endLoad();
+  }
+}
+
+function renderSalesOrderResult(data) {
+  const ord = data.extracted;
+  const issues = data.validation_issues || [];
+  const bc = data.bc_result;
+
+  let html = `<div class="result-panel">
+    <div class="result-header">
+      <h3>📦 Extracted Sales Order</h3>
+      ${ord.urgency === 'urgent' ? '<span class="badge" style="background:rgba(239,68,68,0.1);color:#f87171;border-color:rgba(239,68,68,0.2)">🔴 Urgent</span>' : '<span class="badge" style="background:rgba(16,185,129,0.1);color:#6ee7b7;border-color:rgba(16,185,129,0.2)">✓ Normal</span>'}
+    </div>
+    <div class="result-body">`;
+
+  html += `<div class="data-grid">
+    <div class="data-field"><div class="key">Customer</div><div class="val">${ord.customer_name || '—'}</div></div>
+    <div class="data-field"><div class="key">Email</div><div class="val mono">${ord.customer_email || '—'}</div></div>
+    <div class="data-field"><div class="key">Phone</div><div class="val mono">${ord.customer_phone || '—'}</div></div>
+    <div class="data-field"><div class="key">Order Date</div><div class="val">${ord.order_date || '—'}</div></div>
+    <div class="data-field"><div class="key">Delivery Date</div><div class="val">${ord.requested_delivery_date || '—'}</div></div>
+    <div class="data-field"><div class="key">Urgency</div><div class="val ${ord.urgency === 'urgent' ? 'red' : 'green'}">${(ord.urgency || 'normal').toUpperCase()}</div></div>
+  </div>`;
+
+  if (ord.delivery_address) {
+    html += `<div class="data-field" style="margin-bottom:16px"><div class="key">Delivery Address</div><div class="val">${ord.delivery_address}</div></div>`;
+  }
+
+  if (ord.line_items && ord.line_items.length > 0) {
+    html += `<div class="section-label">Order Lines</div>
+    <div class="table-wrap"><table>
+      <tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>UoM</th></tr>
+      ${ord.line_items.map(li => `<tr>
+        <td>${li.item_description}</td>
+        <td class="mono-cell">${li.quantity}</td>
+        <td class="mono-cell">${li.unit_price ? fmtCur(li.unit_price, ord.currency) : '—'}</td>
+        <td class="mono-cell">${li.unit_of_measure || 'PCS'}</td>
+      </tr>`).join('')}
+    </table></div>`;
+  }
+
+  if (ord.special_instructions) {
+    html += `<div class="section-label" style="margin-top:16px">Special Instructions</div>
+    <div class="alert info">📝 ${ord.special_instructions}</div>`;
+  }
+
+  if (issues.length > 0) {
+    html += `<div class="section-label" style="margin-top:16px">Validation Issues</div>`;
+    issues.forEach(i => html += `<div class="alert warning">⚠️ ${i}</div>`);
+  } else {
+    html += `<div class="alert success" style="margin-top:16px">✅ Order validated successfully.</div>`;
+  }
+
+  if (bc) {
+    html += `<div class="section-label" style="margin-top:16px">Business Central</div>
+    <div class="alert ${bc.success ? 'success' : 'error'}">${bc.message}</div>
+    ${bc.bc_record_number ? `<div class="data-grid" style="margin-top:10px">
+      <div class="data-field"><div class="key">BC Record #</div><div class="val mono green">${bc.bc_record_number}</div></div>
+      <div class="data-field"><div class="key">Mode</div><div class="val">${bc.mode.toUpperCase()}</div></div>
+    </div>` : ''}`;
+  }
+
+  html += `<div class="section-label" style="margin-top:16px">Raw JSON Response</div>
+  <div class="json-block">${JSON.stringify(data, null, 2)}</div>`;
+
+  html += `</div></div>`;
+  document.getElementById('soResult').innerHTML = html;
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function setLoading(prefix, on) {
+  const btn = document.getElementById(prefix + 'Btn');
+  const spinner = document.getElementById(prefix + 'BtnSpinner');
+  const text = document.getElementById(prefix + 'BtnText');
+  btn.disabled = on;
+  spinner.style.display = on ? '' : 'none';
+  text.textContent = on ? 'Processing...' : (prefix === 'inv' ? '⚡ Extract Invoice' : '⚡ Extract Sales Order');
+}
+
+function fmtCur(val, currency) {
+  if (val == null) return '—';
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency || 'INR', maximumFractionDigits: 0 }).format(val);
+}
+
+function updateStats(type, data) {
+  if (type === 'inv') {
+    stats.inv++;
+    if (data.anomaly_check && data.anomaly_check.has_anomalies) stats.anom++;
+    if (data.bc_result && data.bc_result.success) stats.bc++;
+  } else {
+    stats.so++;
+    if (data.bc_result && data.bc_result.success) stats.bc++;
+  }
+  document.getElementById('stat-inv').textContent = stats.inv;
+  document.getElementById('stat-so').textContent = stats.so;
+  document.getElementById('stat-anom').textContent = stats.anom;
+  document.getElementById('stat-bc').textContent = stats.bc;
+}
+
+function addHistory(type, data) {
+  const ext = data.extracted;
+  const entry = {
+    type,
+    name: type === 'invoice' ? ext.vendor_name : ext.customer_name,
+    ref: type === 'invoice' ? ext.invoice_number : (ext.order_date || 'Order'),
+    time: new Date().toLocaleTimeString(),
+    issues: (data.validation_issues || []).length,
+    bc: data.bc_result,
+  };
+  history_log.unshift(entry);
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = history_log.map(e => `
+    <div class="history-item">
+      <div class="h-icon ${e.type === 'invoice' ? 'inv' : 'so'}">${e.type === 'invoice' ? '🧾' : '📦'}</div>
+      <div class="h-info">
+        <div class="h-name">${e.name || 'Unknown'}</div>
+        <div class="h-meta">${e.ref} · ${e.time}</div>
+      </div>
+      <div class="h-status ${e.issues === 0 ? 'ok' : 'warn'}">${e.issues === 0 ? '✓ Clean' : `⚠ ${e.issues} issue(s)`}</div>
+    </div>`).join('');
+
+  const empty = `<div style="text-align:center;padding:32px;color:var(--muted);font-size:13px">No history yet.</div>`;
+  const html = list || empty;
+
+  document.getElementById('historyList').innerHTML = html;
+  document.getElementById('dashboardHistory').innerHTML = html;
+}
+
+function clearInvoice() {
+  document.getElementById('invFile').value = '';
+  document.getElementById('invFileName').textContent = '';
+  document.getElementById('invText').value = '';
+  document.getElementById('invResult').innerHTML = '';
+}
+
+function clearSalesOrder() {
+  document.getElementById('soFile').value = '';
+  document.getElementById('soFileName').textContent = '';
+  document.getElementById('soText').value = '';
+  document.getElementById('soResult').innerHTML = '';
+}
+
+async function checkHealth() {
+  const el = document.getElementById('healthResult');
+  el.innerHTML = '<span style="color:var(--muted)">Checking...</span>';
+  try {
+    const res = await fetch('/api/v1/health');
+    const data = await res.json();
+    el.innerHTML = `
+      <div class="data-grid">
+        <div class="data-field"><div class="key">Status</div><div class="val green">${data.status.toUpperCase()}</div></div>
+        <div class="data-field"><div class="key">Mode</div><div class="val ${data.mode === 'live' ? 'green' : 'amber'}">${data.mode.toUpperCase()}</div></div>
+        <div class="data-field"><div class="key">Claude API</div><div class="val ${data.anthropic_configured ? 'green' : 'red'}">${data.anthropic_configured ? '✓ Configured' : '✗ Missing'}</div></div>
+        <div class="data-field"><div class="key">Business Central</div><div class="val ${data.bc_configured ? 'green' : 'amber'}">${data.bc_configured ? '✓ Configured' : 'Demo Mode'}</div></div>
+      </div>`;
+
+    // Update sidebar dots
+    document.getElementById('apiDot').className = 'status-dot ' + (data.anthropic_configured ? 'ok' : 'warn');
+    document.getElementById('bcDot').className = 'status-dot ' + (data.bc_configured ? 'ok' : 'warn');
+    document.getElementById('modeBadge').textContent = `⬤ ${data.mode === 'live' ? 'Live Mode' : 'Demo Mode'}`;
+    document.getElementById('modeBadge').className = `badge ${data.mode === 'live' ? 'live' : 'demo'}`;
+  } catch(e) {
+    el.innerHTML = `<div class="alert error">❌ Could not reach server: ${e.message}</div>`;
+  }
+}
+
+// Auto health check on load
+checkHealth();
+</script>
+</body>
+</html>
